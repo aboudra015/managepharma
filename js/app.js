@@ -36,7 +36,7 @@ function ecranConnexion() {
   const users = db.find('users', (u) => u.actif);
   app.innerHTML = `<main class="login">
     <section class="login-card">
-      <div class="brand big">${ICONES.croix}<div><strong>Manager Pharma</strong><span>${esc(p.nom || 'Votre officine')}</span></div></div>
+      <div class="brand big">${ICONES.croix}<div><strong>PharmaSahel</strong><span>${esc(p.nom || 'Votre officine')}</span></div></div>
       <h1>Qui tient le comptoir ?</h1>
       ${users.length ? '' : '<p class="muted">Aucun compte sur ce poste pour l\'instant : récupération des données du serveur en cours…</p>'}
       <div class="user-grid">${users.map((u) => `<button class="user-tile" data-id="${esc(u.id)}" style="--c:${esc(u.couleur || '#0b7a55')}">
@@ -69,7 +69,7 @@ function coquille() {
   const pages = PAGES.filter((p) => m.autorise(p.id));
   app.innerHTML = `<div class="shell">
     <nav class="side" aria-label="Menu principal">
-      <a class="brand" href="#accueil">${ICONES.croix}<div><strong>Manager Pharma</strong><span>${esc(db.params().nom || '')}</span></div></a>
+      <a class="brand" href="#accueil">${ICONES.croix}<div><strong>PharmaSahel</strong><span>${esc(db.params().nom || '')}</span></div></a>
       <div class="nav">${pages.map((p) => `<a href="#${p.id}" data-page="${p.id}">${ICONES[p.id] || ''}<span>${esc(p.label)}</span></a>`).join('')}</div>
       <div class="me"><span class="avatar sm" style="--c:${esc(u.couleur || '#0b7a55')}">${esc(u.nom.replace(/^Dr\s+/, '')[0])}</span>
         <div><strong>${esc(u.nom)}</strong><small>${esc(m.ROLES[u.role].label)}</small></div>
@@ -107,7 +107,7 @@ export function afficher() {
   view.innerHTML = '';
   view.className = `view v-${page.id}`;
   page.vue(view, { rafraichir: afficher, aller: (p) => { location.hash = '#' + p; } });
-  document.title = `${page.label} · Manager Pharma`;
+  document.title = `${page.label} · PharmaSahel`;
 }
 
 // Sur mobile, les tableaux .stack affichent le nom de la colonne devant chaque cellule.

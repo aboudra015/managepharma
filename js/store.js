@@ -3,7 +3,7 @@
 // et recopiées dans IndexedDB à chaque écriture. Si IndexedDB est indisponible,
 // l'application marche quand même, mais sans conserver les données.
 
-const DB_NAME = 'manager-pharma';
+const DB_NAME = 'manager-pharma'; // identifiant technique conservé (données existantes)
 const DB_VERSION = 1;
 export const STORES = [
   'produits', 'lots', 'mouvements', 'ventes', 'ordonnances', 'fournisseurs',

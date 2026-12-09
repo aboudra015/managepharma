@@ -1,4 +1,4 @@
-# Manager Pharma
+# PharmaSahel
 
 Logiciel de gestion d'officine pensé pour le Mali : caisse en FCFA (espèces, Orange Money, Moov Money, crédit),
 tiers payant AMO / RAMED / mutuelles, stock par lots et péremptions (sortie FEFO), ordonnancier et registre des

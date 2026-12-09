@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Schéma du serveur Manager Pharma (PocketBase ≥ 0.23).
+// Schéma du serveur PharmaSahel (PocketBase ≥ 0.23).
 // - "postes" : un compte par poste de caisse (connexion e-mail + mot de passe).
 // - "enregistrements" : une ligne par objet de l'application (vente, lot, produit…),
 //   le contenu complet est dans "data". Le serveur ne fait que stocker et redistribuer.
