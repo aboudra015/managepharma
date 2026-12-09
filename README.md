@@ -18,3 +18,8 @@ Aucun outil à installer : servir le dossier avec n'importe quel serveur web sta
 ## Plusieurs postes
 Un serveur PocketBase dans la pharmacie synchronise les caisses : voir [serveur/README.md](serveur/README.md).
 `js/sync.js` contient toute la logique de synchronisation.
+
+## Déploiement
+- **En ligne (démo, tests, plusieurs officines)** : `Dockerfile` à la racine (PocketBase + application). Sur Render :
+  service Docker, disque persistant monté sur `/pb/pb_data`, variables `PB_ADMIN_EMAIL` et `PB_ADMIN_PASSWORD`.
+- **Serveur local Windows** : voir [windows/LISEZMOI.md](windows/LISEZMOI.md) (installateur, démarrage automatique, sauvegarde nocturne).
