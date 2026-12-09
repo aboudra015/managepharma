@@ -117,10 +117,10 @@ function bordereau(id, refresh) {
     const list = dues.filter((v) => v.date.startsWith(mo));
     const tot = list.reduce((s, v) => s + v.partTiers, 0);
     $('#bz', body).innerHTML = `<div class="scroll"><table class="table"><thead><tr><th>Date</th><th>Vente</th><th>Assuré</th><th>N°</th><th class="r">Total</th><th class="r">Part ${esc(t.nom.split(' ')[0])}</th></tr></thead><tbody>
-      ${list.map((v) => `<tr><td>${dateFr(v.date)}</td><td>${esc(v.numero)}</td><td>${esc(v.clientNom)}</td><td>${esc(v.numAssure)}</td><td class="r nowrap">${fcfa(v.total)}</td><td class="r nowrap">${fcfa(v.partTiers)}</td></tr>`).join('')}
+      ${list.map((v) => `<tr><td>${dateFr(v.date)}</td><td>${esc(db.numDoc(v))}</td><td>${esc(v.clientNom)}</td><td>${esc(v.numAssure)}</td><td class="r nowrap">${fcfa(v.total)}</td><td class="r nowrap">${fcfa(v.partTiers)}</td></tr>`).join('')}
       </tbody></table></div><p class="total-line">${list.length} ventes · à facturer <strong>${fcfa(tot)}</strong></p>
       <div class="actions"><button class="btn ghost" id="csv">Copier (tableur)</button><button class="btn ghost" id="dl">Télécharger CSV</button><button class="btn" id="regle">Marquer comme réglé</button></div>`;
-    const csv = 'Date;Vente;Assuré;N° assuré;Total;Part tiers\n' + list.map((v) => [dateFr(v.date), v.numero, v.clientNom, v.numAssure, v.total, v.partTiers].join(';')).join('\n');
+    const csv = 'Date;Vente;Assuré;N° assuré;Total;Part tiers\n' + list.map((v) => [dateFr(v.date), db.numDoc(v), v.clientNom, v.numAssure, v.total, v.partTiers].join(';')).join('\n');
     $('#csv', body).onclick = () => copier(csv);
     $('#dl', body).onclick = () => telecharger(`bordereau-${t.nom.replace(/\W+/g, '-')}-${mo}.csv`, csv, 'text/csv');
     $('#regle', body).onclick = () => {

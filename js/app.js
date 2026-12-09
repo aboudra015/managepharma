@@ -5,6 +5,7 @@ import * as m from './metier.js';
 import { chargerDemo } from './seed.js';
 import { $, $$, esc, toast } from './ui.js';
 import { ICONES } from './icones.js';
+import * as sync from './sync.js';
 import accueil from './views/accueil.js';
 import caisse from './views/caisse.js';
 import stock from './views/stock.js';
@@ -37,6 +38,7 @@ function ecranConnexion() {
     <section class="login-card">
       <div class="brand big">${ICONES.croix}<div><strong>Manager Pharma</strong><span>${esc(p.nom || 'Votre officine')}</span></div></div>
       <h1>Qui tient le comptoir ?</h1>
+      ${users.length ? '' : '<p class="muted">Aucun compte sur ce poste pour l\'instant : récupération des données du serveur en cours…</p>'}
       <div class="user-grid">${users.map((u) => `<button class="user-tile" data-id="${esc(u.id)}" style="--c:${esc(u.couleur || '#0b7a55')}">
         <span class="avatar">${esc(u.nom.replace(/^Dr\s+/, '').split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>
         <strong>${esc(u.nom)}</strong><small>${esc(m.ROLES[u.role]?.label || '')}</small></button>`).join('')}</div>
@@ -86,6 +88,10 @@ function banniere() {
   const msgs = [];
   if (!db.persistent) msgs.push('Ce navigateur ne permet pas de conserver les données : elles seront perdues à la fermeture.');
   if (!navigator.onLine) msgs.push('Hors ligne : tout continue de fonctionner, la synchronisation reprendra au retour du réseau.');
+  if (sync.configure()) {
+    const att = sync.enAttente();
+    if (sync.etat.erreur) msgs.push(`Synchronisation en pause (${sync.etat.erreur}) : la vente continue, ${att} modification(s) partiront au retour du serveur.`);
+  }
   if (db.params().demo) msgs.push('Données de démonstration. Videz-les dans Réglages avant de démarrer pour de vrai.');
   $('#banner').innerHTML = msgs.map((t) => `<p class="banner">${esc(t)}</p>`).join('');
 }
@@ -118,12 +124,15 @@ function etiqueterTableaux() {
 async function demarrer() {
   etiqueterTableaux();
   await db.init();
-  if (!db.count('users')) chargerDemo();
+  if (!db.count('users') && !sync.configure()) chargerDemo();
   m.reprendreSession();
   window.addEventListener('hashchange', afficher);
   window.addEventListener('online', banniere);
   window.addEventListener('offline', banniere);
   afficher();
+  // Données reçues d'un autre poste : on rafraîchit l'écran, sauf pendant une saisie.
+  sync.surChangement(banniere);
+  sync.demarrer(() => { if (!m.utilisateur()) { if (!document.querySelector('#pin-form:not([hidden])')) afficher(); } else if (!document.querySelector('.modal-wrap') && !/caisse/.test(location.hash)) afficher(); });
   // Mode hors ligne installable (refusé sans bruit dans les aperçus en bac à sable).
   try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 }

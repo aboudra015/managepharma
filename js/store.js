@@ -60,24 +60,43 @@ export const get = (store, id) => cache[store].get(id);
 export const find = (store, fn) => all(store).filter(fn);
 export const count = (store) => cache[store].size;
 
+// File des modifications à envoyer au serveur de la pharmacie (voir sync.js).
+function aSynchroniser(store, ref) {
+  if (store === 'sync') return;
+  const s = { id: uid(), store, ref, date: new Date().toISOString() };
+  cache.sync.set(s.id, s);
+  write('sync', 'put', s);
+}
+
 export function put(store, obj) {
   if (!obj.id) obj.id = uid();
   obj.maj = new Date().toISOString();
   cache[store].set(obj.id, obj);
   write(store, 'put', obj);
-  if (store !== 'sync' && store !== 'audit') {
-    // Journal des modifications à envoyer au serveur de la pharmacie (étape 3).
-    const s = { id: uid(), store, ref: obj.id, date: obj.maj };
-    cache.sync.set(s.id, s);
-    write('sync', 'put', s);
-  }
+  aSynchroniser(store, obj.id);
   return obj;
 }
 
 export function remove(store, id) {
   cache[store].delete(id);
   write(store, 'delete', id);
+  aSynchroniser(store, id);
 }
+
+// Écritures venues du serveur : elles ne repartent pas dans la file d'envoi.
+export function appliquerDistant(store, obj) {
+  if (!cache[store]) return;
+  cache[store].set(obj.id, obj);
+  write(store, 'put', obj);
+}
+export function supprimerDistant(store, id) {
+  if (!cache[store]) return;
+  cache[store].delete(id);
+  write(store, 'delete', id);
+}
+// Premier raccordement d'un poste au serveur : tout son contenu part.
+export function toutMarquer() { for (const s of STORES) if (s !== 'sync') for (const id of cache[s].keys()) aSynchroniser(s, id); }
+export function retirerDeLaFile(ids) { for (const id of ids) { cache.sync.delete(id); write('sync', 'delete', id); } }
 
 export function clearAll() {
   for (const s of STORES) { cache[s].clear(); write(s, 'clear'); }
@@ -98,10 +117,17 @@ export function importAll(dump) {
 export const params = () => get('params', 'main') || {};
 export const saveParams = (p) => put('params', { ...p, id: 'main' });
 
-// Compteurs continus (n° de vente, ordonnancier, commandes).
-export function nextNumber(key) {
-  const p = params();
-  const n = (p.compteurs?.[key] || 0) + 1;
-  saveParams({ ...p, compteurs: { ...(p.compteurs || {}), [key]: n } });
-  return n;
+// Réglages propres à ce poste (jamais synchronisés) : adresse du serveur, code du poste…
+export function config() { try { return JSON.parse(localStorage.getItem('mp-poste') || '{}'); } catch { return {}; } }
+export function saveConfig(c) { try { localStorage.setItem('mp-poste', JSON.stringify(c)); } catch {} }
+export const poste = () => config().poste || '';
+
+// Numéros continus (ventes, ordonnancier, commandes), une série par poste :
+// calculés depuis les données, deux caisses hors ligne ne tirent jamais le même numéro.
+export function nextNumber(store, codePoste = poste()) {
+  let max = 0;
+  for (const x of cache[store].values()) if ((x.poste || '') === codePoste && x.numero > max) max = x.numero;
+  return max + 1;
 }
+// Affichage d'un numéro avec sa série : « B-12 » ou « 12 » pour le poste principal.
+export const numDoc = (x) => (x?.poste ? `${x.poste}-${x.numero}` : String(x?.numero ?? ''));

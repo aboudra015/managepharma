@@ -11,7 +11,7 @@ export function ticketHtml(v) {
   const p = db.params();
   return `<div class="ticket" id="ticket">
     <strong>${esc(p.nom || 'Pharmacie')}</strong><small>${esc(p.adresse || '')}${p.telephone ? ' · ' + esc(p.telephone) : ''}</small>
-    <hr><div class="t-row"><span>Vente n° ${esc(v.numero)}</span><span>${dateFr(v.date)} ${heure(v.date)}</span></div>
+    <hr><div class="t-row"><span>Vente n° ${esc(db.numDoc(v))}</span><span>${dateFr(v.date)} ${heure(v.date)}</span></div>
     <small>Servi par ${esc(v.vendeur || '')}${v.ordonnanceNumero ? ` · Ordonnancier n° ${esc(v.ordonnanceNumero)}` : ''}</small><hr>
     ${v.lignes.map((l) => `<div class="t-line"><span>${esc(l.nom)}</span><span>${num(l.qte)} × ${num(l.pu)}</span><span>${num(l.total)}</span>
       <small>Lot ${esc(l.lots.map((a) => a.numero).join(', '))}</small></div>`).join('')}
@@ -25,7 +25,7 @@ export function ticketHtml(v) {
 }
 
 export function montrerTicket(v) {
-  modal(`Ticket n° ${v.numero}`, `${ticketHtml(v)}<div class="actions"><button class="btn ghost" data-close>Fermer</button>
+  modal(`Ticket n° ${db.numDoc(v)}`, `${ticketHtml(v)}<div class="actions"><button class="btn ghost" data-close>Fermer</button>
     <button class="btn" id="print">${ICONES.imprimer} Imprimer</button></div>`, { onOpen: (b) => { $('#print', b).onclick = imprimer; } });
 }
 
@@ -234,10 +234,10 @@ function encaisser(el, u) {
       const v = m.enregistrerVente({ panier: brouillon.lignes, client, tiers: t, numAssure: brouillon.numAssure, paiements,
         ordonnance: ordo ? { prescripteur: brouillon.prescripteur, patient: brouillon.patient, age: brouillon.age, visa: besoinVisa ? db.get('users', d.visaUser).nom : u.nom } : null });
       if (rendu > 0) { v.rendu = rendu; db.put('ventes', v); }
-      m.audit('vente', `n° ${v.numero} · ${v.total} FCFA`);
+      m.audit('vente', `n° ${db.numDoc(v)} · ${v.total} FCFA`);
       close();
       Object.assign(brouillon, { lignes: [], clientId: '', tiersId: '', numAssure: '', surOrdonnance: false, prescripteur: '', patient: '', age: '' });
-      toast(`Vente n° ${v.numero} enregistrée`);
+      toast(`Vente n° ${db.numDoc(v)} enregistrée`);
       caisse(el);
       montrerTicket(v);
     } catch (err) { toast(err.message, 'err'); }

@@ -7,7 +7,7 @@ import { ICONES } from '../icones.js';
 const STATUTS = { brouillon: ['Brouillon', 'gris'], envoyee: ['Envoyée', 'orange'], recue: ['Reçue', 'vert'] };
 
 export default function commandes(el) {
-  const cmds = db.all('commandes').sort((a, b) => b.numero - a.numero);
+  const cmds = db.all('commandes').sort((a, b) => b.date.localeCompare(a.date));
   const fournisseurs = db.all('fournisseurs');
   const aCommander = db.find('produits', (p) => p.actif && m.besoinCommande(p) > 0);
   el.innerHTML = `
@@ -15,7 +15,7 @@ export default function commandes(el) {
     <button class="btn" id="proposer">${ICONES.plus} Proposer une commande</button></header>
   <section class="card scroll"><h2>Commandes</h2>
     <table class="table stack"><thead><tr><th class="r">N°</th><th>Date</th><th>Fournisseur</th><th class="r">Lignes</th><th class="r">Montant</th><th>Statut</th><th></th></tr></thead><tbody>
-    ${cmds.map((c) => `<tr><td class="r">${esc(c.numero)}</td><td>${dateFr(c.date)}</td><td>${esc(c.fournisseur)}</td><td class="r">${c.lignes.length}</td>
+    ${cmds.map((c) => `<tr><td class="r">${esc(db.numDoc(c))}</td><td>${dateFr(c.date)}</td><td>${esc(c.fournisseur)}</td><td class="r">${c.lignes.length}</td>
       <td class="r nowrap">${fcfa(c.lignes.reduce((s, l) => s + l.qte * (l.prixAchat || 0), 0))}</td><td>${pill(...STATUTS[c.statut])}</td>
       <td class="r nowrap">${c.statut !== 'recue' ? `<button class="link" data-voir="${esc(c.id)}">Ouvrir</button> <button class="link" data-recevoir="${esc(c.id)}">Réceptionner</button>` : `<button class="link" data-voir="${esc(c.id)}">Voir</button>`}</td></tr>`).join('')
       || '<tr><td colspan="7"><div class="empty">Aucune commande pour l\'instant.</div></td></tr>'}</tbody></table></section>
@@ -26,9 +26,9 @@ export default function commandes(el) {
   const refresh = () => commandes(el);
   $('#proposer', el).onclick = () => {
     if (!fournisseurs.length) return toast('Ajoutez d\'abord un fournisseur', 'warn');
-    const c = db.put('commandes', { numero: db.nextNumber('commande'), fournisseurId: fournisseurs[0].id, fournisseur: fournisseurs[0].nom, date: new Date().toISOString(), statut: 'brouillon',
+    const c = db.put('commandes', { numero: db.nextNumber('commandes'), poste: db.poste(), fournisseurId: fournisseurs[0].id, fournisseur: fournisseurs[0].nom, date: new Date().toISOString(), statut: 'brouillon',
       lignes: aCommander.map((p) => ({ produitId: p.id, nom: p.nom, qte: m.besoinCommande(p), prixAchat: p.prixAchat })) });
-    m.audit('commande créée', `n° ${c.numero}`);
+    m.audit('commande créée', `n° ${db.numDoc(c)}`);
     ouvrir(c.id, refresh);
   };
   $('#fourn', el).onclick = () => fournisseur(null, refresh);
@@ -39,7 +39,7 @@ export default function commandes(el) {
 
 function texteCommande(c) {
   const p = db.params();
-  return `Bon de commande n° ${c.numero} – ${p.nom || ''}\nDate : ${dateFr(c.date)}\nFournisseur : ${c.fournisseur}\n\n`
+  return `Bon de commande n° ${db.numDoc(c)} – ${p.nom || ''}\nDate : ${dateFr(c.date)}\nFournisseur : ${c.fournisseur}\n\n`
     + c.lignes.map((l) => `- ${l.nom} : ${l.qte}`).join('\n') + `\n\nMerci de confirmer la disponibilité.`;
 }
 
@@ -47,7 +47,7 @@ function ouvrir(id, refresh) {
   const c = db.get('commandes', id);
   const modifiable = c.statut === 'brouillon';
   const produits = db.find('produits', (p) => p.actif).sort((a, b) => a.nom.localeCompare(b.nom));
-  const { close } = modal(`Commande n° ${c.numero}`, `
+  const { close } = modal(`Commande n° ${db.numDoc(c)}`, `
     <div class="form two"><label>Fournisseur<select id="fo" ${modifiable ? '' : 'disabled'}>${options(db.all('fournisseurs').map((f) => [f.id, f.nom]), c.fournisseurId)}</select></label>
       <p class="muted">Statut : ${esc(STATUTS[c.statut][0])}</p></div>
     <table class="table"><thead><tr><th>Produit</th><th class="r">Stock</th><th class="r">Quantité</th><th class="r">Montant</th>${modifiable ? '<th></th>' : ''}</tr></thead><tbody id="lc"></tbody></table>
@@ -71,13 +71,13 @@ function ouvrir(id, refresh) {
   $('#fo', b).onchange = (e) => { const f = db.get('fournisseurs', e.target.value); c.fournisseurId = f.id; c.fournisseur = f.nom; save(); };
   $('#copy', b).onclick = () => copier(texteCommande(c));
   $('#suppr', b) && ($('#suppr', b).onclick = () => { db.remove('commandes', c.id); close(); refresh(); });
-  $('#envoyer', b) && ($('#envoyer', b).onclick = () => { if (!c.lignes.length) return toast('La commande est vide', 'warn'); c.statut = 'envoyee'; c.dateEnvoi = new Date().toISOString(); save(); m.audit('commande envoyée', `n° ${c.numero}`); close(); toast('Commande marquée comme envoyée'); refresh(); });
+  $('#envoyer', b) && ($('#envoyer', b).onclick = () => { if (!c.lignes.length) return toast('La commande est vide', 'warn'); c.statut = 'envoyee'; c.dateEnvoi = new Date().toISOString(); save(); m.audit('commande envoyée', `n° ${db.numDoc(c)}`); close(); toast('Commande marquée comme envoyée'); refresh(); });
   $('#recv', b) && ($('#recv', b).onclick = () => { close(); recevoir(c.id, refresh); });
 }
 
 function recevoir(id, refresh) {
   const c = db.get('commandes', id);
-  modal(`Réception de la commande n° ${c.numero}`, `<form id="f">
+  modal(`Réception de la commande n° ${db.numDoc(c)}`, `<form id="f">
     <p class="muted">Pour chaque ligne, saisissez ce qui est réellement arrivé : quantité, numéro de lot et date de péremption imprimés sur la boîte.</p>
     <div class="scroll"><table class="table"><thead><tr><th>Produit</th><th class="r">Commandé</th><th>Reçu</th><th>N° de lot</th><th>Péremption</th><th>Prix d'achat</th></tr></thead><tbody>
     ${c.lignes.map((l, i) => `<tr><td>${esc(l.nom)}</td><td class="r">${num(l.qte)}</td>
@@ -100,7 +100,7 @@ function recevoir(id, refresh) {
       });
       c.statut = 'recue'; c.dateReception = new Date().toISOString(); db.put('commandes', c);
       const ecarts = c.lignes.filter((l) => l.qteRecue !== l.qte).length;
-      m.audit('commande reçue', `n° ${c.numero}, ${ecarts} écart(s)`);
+      m.audit('commande reçue', `n° ${db.numDoc(c)}, ${ecarts} écart(s)`);
       close(); toast(ecarts ? `Réception enregistrée, ${ecarts} écart(s) avec la commande` : 'Réception enregistrée, conforme'); refresh();
     }; },
   });

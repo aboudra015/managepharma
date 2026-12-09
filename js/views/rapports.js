@@ -56,7 +56,7 @@ export default function rapports(el) {
   $$('.chip', el).forEach((c) => c.onclick = () => { periode = c.dataset.p; rapports(el); });
   $('#csv', el).onclick = () => {
     const csv = 'Date;Heure;N°;Vendeur;Client;Tiers;Total;Part tiers;Payé patient;Moyens\n' + ventes.sort((a, b) => a.date.localeCompare(b.date)).map((v) =>
-      [dateFr(v.date), v.date.slice(11, 16), v.numero, v.vendeur, v.clientNom, v.tiersNom, v.total, v.partTiers, v.partPatient, v.paiements.map((p) => `${m.MODES[p.mode]} ${p.montant}`).join(' + ')].map((x) => String(x ?? '').replace(/;/g, ',')).join(';')).join('\n');
+      [dateFr(v.date), v.date.slice(11, 16), db.numDoc(v), v.vendeur, v.clientNom, v.tiersNom, v.total, v.partTiers, v.partPatient, v.paiements.map((p) => `${m.MODES[p.mode]} ${p.montant}`).join(' + ')].map((x) => String(x ?? '').replace(/;/g, ',')).join(';')).join('\n');
     modal('Exporter les ventes', `<p>${ventes.length} ventes du ${dateFr(debut)} au ${dateFr(t)}.</p><div class="actions"><button class="btn ghost" id="c">Copier</button><button class="btn" id="d">Télécharger</button></div>`, {
       onOpen: (b) => { $('#c', b).onclick = () => copier(csv); $('#d', b).onclick = () => telecharger(`ventes-${debut}-${t}.csv`, csv, 'text/csv'); },
     });

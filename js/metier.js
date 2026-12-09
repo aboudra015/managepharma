@@ -145,7 +145,7 @@ export function enregistrerVente({ panier, client, tiers, numAssure, ordonnance,
   const total = lignes.reduce((s, l) => s + l.total, 0);
   const part = lignes.reduce((s, l) => s + l.partTiers, 0);
   const vente = {
-    numero: db.nextNumber('vente'), date: date || new Date().toISOString(), userId: courant?.id, vendeur: courant?.nom,
+    numero: db.nextNumber('ventes'), poste: db.poste(), date: date || new Date().toISOString(), userId: courant?.id, vendeur: courant?.nom,
     clientId: client?.id || null, clientNom: client?.nom || '', tiersId: tiers?.id || null, tiersNom: tiers?.nom || '', numAssure: numAssure || '',
     lignes, total, partTiers: part, partPatient: total - part, paiements, tiersRegle: false,
   };
@@ -154,15 +154,15 @@ export function enregistrerVente({ panier, client, tiers, numAssure, ordonnance,
     const lot = db.get('lots', a.lotId);
     lot.qte -= a.qte;
     db.put('lots', lot);
-    mouvement('vente', l.produitId, lot.id, -a.qte, `Vente n° ${vente.numero}`, vente.id, vente.date);
+    mouvement('vente', l.produitId, lot.id, -a.qte, `Vente n° ${db.numDoc(vente)}`, vente.id, vente.date);
   }
   const credit = paiements.filter((p) => p.mode === 'credit').reduce((s, p) => s + p.montant, 0);
   if (credit && client) { client.solde = (client.solde || 0) + credit; db.put('clients', client); }
   if (ordonnance) {
-    const o = db.put('ordonnances', { ...ordonnance, numero: db.nextNumber('ordonnancier'), date: vente.date, venteId: vente.id,
+    const o = db.put('ordonnances', { ...ordonnance, numero: db.nextNumber('ordonnances'), poste: db.poste(), date: vente.date, venteId: vente.id,
       lignes: lignes.map((l) => ({ nom: l.nom, qte: l.qte, lots: l.lots.map((a) => a.numero).join(', ') })),
       classe: lignes.some((l) => estClasse(db.get('produits', l.produitId))), pharmacien: courant?.nom });
-    vente.ordonnanceId = o.id; vente.ordonnanceNumero = o.numero;
+    vente.ordonnanceId = o.id; vente.ordonnanceNumero = db.numDoc(o);
     db.put('ventes', vente);
   }
   return vente;

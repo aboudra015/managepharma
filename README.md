@@ -15,5 +15,6 @@ Aucun outil à installer : servir le dossier avec n'importe quel serveur web sta
 - `js/seed.js` : données de démonstration.
 - `css/app.css` : tout le style.
 
-## Prochaine étape
-Serveur PocketBase dans la pharmacie pour synchroniser plusieurs postes (la file `sync` est déjà alimentée).
+## Plusieurs postes
+Un serveur PocketBase dans la pharmacie synchronise les caisses : voir [serveur/README.md](serveur/README.md).
+`js/sync.js` contient toute la logique de synchronisation.

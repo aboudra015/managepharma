@@ -50,7 +50,7 @@ export function chargerDemo() {
   db.saveParams({
     nom: 'Pharmacie du Fleuve', adresse: 'Avenue de l\'Indépendance, Bamako', telephone: '20 22 00 00', titulaire: 'Dr Aminata Koné',
     numeroOrdre: '', conventionCanam: true, objectifJour: 25000, alertePeremptionJours: 90,
-    coefficients: { generique: 1.3, specialite: 1.35, parapharmacie: 1.4, materiel: 1.4 }, compteurs: {}, demo: true,
+    coefficients: { generique: 1.3, specialite: 1.35, parapharmacie: 1.4, materiel: 1.4 }, demo: true,
   });
   const users = [
     { nom: 'Dr Aminata Koné', role: 'titulaire', pin: '1111', couleur: '#0b7a55' },
@@ -131,7 +131,7 @@ export function chargerDemo() {
   m.agirEnTantQue(null);
   // Une commande en cours pour montrer la réception.
   const sous = produits.filter((p) => m.besoinCommande(p) > 0).slice(0, 6);
-  if (sous.length) db.put('commandes', { numero: db.nextNumber('commande'), fournisseurId: fournisseurs[0].id, fournisseur: fournisseurs[0].nom, date: new Date().toISOString(), statut: 'envoyee',
+  if (sous.length) db.put('commandes', { numero: db.nextNumber('commandes'), poste: db.poste(), fournisseurId: fournisseurs[0].id, fournisseur: fournisseurs[0].nom, date: new Date().toISOString(), statut: 'envoyee',
     lignes: sous.map((p) => ({ produitId: p.id, nom: p.nom, qte: m.besoinCommande(p), prixAchat: p.prixAchat })) });
   db.all('audit').forEach((a) => db.remove('audit', a.id));
   db.all('sync').forEach((a) => db.remove('sync', a.id));
